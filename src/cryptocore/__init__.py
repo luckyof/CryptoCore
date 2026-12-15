@@ -35,4 +35,4 @@ __all__ = [
     "decrypt_cbc", "decrypt_cfb", "decrypt_ctr", "decrypt_ecb", "decrypt_ofb",
     "encrypt_cbc", "encrypt_cfb", "encrypt_ctr", "encrypt_ecb", "encrypt_ofb",
 ]
-__version__ = "0.7.0"
+__version__ = "0.8.0"

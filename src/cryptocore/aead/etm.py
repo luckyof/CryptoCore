@@ -1,6 +1,7 @@
 """Общая схема Encrypt-then-MAC для режимов первых спринтов."""
 
 from hmac import compare_digest
+from typing import Optional
 
 from cryptocore.authentication import derive_keys
 from cryptocore.csprng import generate_random_bytes
@@ -34,7 +35,8 @@ class EncryptThenMAC:
             mac.update(chunk)
         return mac.digest()
 
-    def encrypt(self, plaintext: bytes, aad: AADSource = b"", iv: bytes = None) -> bytes:
+    def encrypt(self, plaintext: bytes, aad: AADSource = b"", iv: Optional[bytes] = None) -> bytes:
+        """Зашифровать данные и заверить заголовок, шифротекст и AAD."""
         if self.mode == "ecb":
             if iv is not None:
                 raise CryptoCoreError("ECB в Encrypt-then-MAC не использует IV")
@@ -48,6 +50,7 @@ class EncryptThenMAC:
         return body + self._tag(body, aad)
 
     def decrypt(self, data: bytes, aad: AADSource = b"") -> bytes:
+        """Проверить полный тег и формат, затем расшифровать данные."""
         if len(data) < HEADER_SIZE + 32:
             raise AuthenticationError(AUTH_ERROR)
         body, tag = data[:-32], data[-32:]

@@ -78,6 +78,7 @@ class RussianArgumentParser(argparse.ArgumentParser):
         return super().format_help().replace("usage:", "использование:", 1)
 
     def error(self, message: str) -> None:
+        """Напечатать ошибку синтаксиса и завершить выполнение с кодом 2."""
         usage = self.format_usage().replace("usage:", "использование:", 1)
         self._print_message(usage, sys.stderr)
         self.exit(2, f"{self.prog}: ошибка: {_translate_parser_error(message)}\n")
@@ -126,17 +127,21 @@ def _hex_mac_key(value: str) -> bytes:
 
 
 def _ctr_segment_size(value: str) -> int:
-    if not value.isdecimal() or not 1 <= int(value) <= MAX_SEGMENT_SIZE:
+    # Ограничиваем число после нулей, чтобы int() не обрабатывал огромные строки.
+    digits = value.lstrip("0") or "0"
+    if (re.fullmatch(r"[0-9]{1,8}", digits) is None
+            or not 1 <= int(digits) <= MAX_SEGMENT_SIZE):
         raise argparse.ArgumentTypeError(f"размер сегмента должен быть от 1 до {MAX_SEGMENT_SIZE} байт")
-    return int(value)
+    return int(digits)
 
 
 def build_parser() -> argparse.ArgumentParser:
+    """Создать парсер файлового шифрования и расшифрования AES-128."""
     parser = RussianArgumentParser(
         prog="cryptocore",
         description=(
             "Шифрование и расшифрование файлов с помощью AES-128. "
-            "Для хеширования используйте: cryptocore dgst --help"
+            "Хеши и MAC: cryptocore dgst --help. Получение ключей: cryptocore derive --help."
         ),
         allow_abbrev=False,
     )
@@ -235,6 +240,7 @@ def _environment_name(value: str) -> str:
 
 
 def build_derive_parser() -> argparse.ArgumentParser:
+    """Создать парсер подкоманды получения ключей из паролей."""
     parser = RussianArgumentParser(
         prog="cryptocore derive", description="Получение ключа PBKDF2-HMAC-SHA256 из пароля.",
         allow_abbrev=False,
@@ -282,6 +288,7 @@ def _default_output(input_path: Path, encrypting: bool) -> Path:
 
 
 def run(args: argparse.Namespace) -> Path:
+    """Выполнить операцию AES с проверенными аргументами и вернуть путь результата."""
     input_path: Path = args.input
     output_path: Path = args.output or _default_output(input_path, args.encrypt)
 
@@ -388,6 +395,7 @@ def run_digest(args: argparse.Namespace) -> Optional[Path]:
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
+    """Разобрать аргументы CLI и вернуть код завершения операции."""
     _configure_console_encoding()
     arguments = list(sys.argv[1:] if argv is None else argv)
     if arguments[:1] == ["derive"]:

@@ -35,7 +35,7 @@ class CsprngTests(unittest.TestCase):
 
     def test_hamming_weight_is_near_half(self):
         data = b"".join(generate_random_bytes(16) for _ in range(1000))
-        ratio = sum(byte.bit_count() for byte in data) / (len(data) * 8)
+        ratio = sum(bin(byte).count("1") for byte in data) / (len(data) * 8)
         self.assertGreater(ratio, 0.45)
         self.assertLess(ratio, 0.55)
 

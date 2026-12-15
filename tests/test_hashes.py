@@ -145,7 +145,7 @@ class AvalancheEffectTests(unittest.TestCase):
             with self.subTest(algorithm=implementation.name):
                 first = implementation(original).digest()
                 second = implementation(changed).digest()
-                changed_bits = sum((left ^ right).bit_count()
+                changed_bits = sum(bin(left ^ right).count("1")
                                    for left, right in zip(first, second))
                 self.assertGreater(changed_bits, 100)
                 self.assertLess(changed_bits, 156)

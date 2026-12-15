@@ -1,7 +1,7 @@
 """AES-128 GCM: потоковый GHASH и собственный CTR по NIST SP 800-38D."""
 
 from hmac import compare_digest
-from typing import BinaryIO, Iterable, Union
+from typing import BinaryIO, Iterable, Iterator, Optional, Union
 
 from Crypto.Cipher import AES
 
@@ -24,7 +24,7 @@ def _bytes(data) -> bytes:
     return bytes(data)
 
 
-def iter_aad(source: AADSource):
+def iter_aad(source: AADSource) -> Iterator[bytes]:
     """Читать AAD по частям; поток и итератор потребляются ровно один раз."""
     if isinstance(source, (bytes, bytearray, memoryview)):
         view = memoryview(source).cast("B")
@@ -230,7 +230,7 @@ def decrypt_gcm(data: bytes, key: bytes, nonce: bytes, aad: AADSource = b"") -> 
 class GCM:
     """Общий AEAD API: nonce ∥ ciphertext ∥ tag; свежий nonce при шифровании."""
 
-    def __init__(self, key: bytes, nonce: bytes = None) -> None:
+    def __init__(self, key: bytes, nonce: Optional[bytes] = None) -> None:
         _validate_key(key)
         if nonce is not None and (not isinstance(nonce, bytes) or not nonce):
             raise CryptoCoreError("nonce GCM должен быть непустой байтовой последовательностью")
@@ -240,6 +240,7 @@ class GCM:
         self._used = False
 
     def encrypt(self, plaintext: bytes, aad: AADSource = b"") -> bytes:
+        """Зашифровать данные и вернуть nonce, шифротекст и тег."""
         if self._explicit_nonce and self._used:
             raise CryptoCoreError("нельзя повторно шифровать GCM с явно заданным nonce")
         if not self._explicit_nonce:
@@ -248,6 +249,7 @@ class GCM:
         return self.nonce + encrypt_gcm(plaintext, self._key, self.nonce, aad)
 
     def decrypt(self, data: bytes, aad: AADSource = b"") -> bytes:
+        """Проверить формат и тег, затем вернуть открытый текст."""
         size = len(self.nonce) if self._explicit_nonce else 12
         if len(data) < size + 16:
             raise AuthenticationError(AUTH_ERROR)

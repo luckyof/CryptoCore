@@ -38,11 +38,6 @@ _ROUND_CONSTANTS = (
 )
 
 
-def _rotate_right(value: int, amount: int) -> int:
-    """Циклически сдвинуть 32-битное слово вправо."""
-    return ((value >> amount) | (value << (32 - amount))) & _MASK32
-
-
 def _as_bytes(data: BytesLike) -> bytes:
     if not isinstance(data, (bytes, bytearray, memoryview)):
         raise TypeError("данные для SHA-256 должны быть байтовой последовательностью")
